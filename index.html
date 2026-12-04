@@ -61,6 +61,9 @@ th{background:var(--sand);font-size:13px;color:#5b5440}tr:hover td{background:#f
 .picker{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px;background:#fffef9}
 .pick{display:inline-flex;flex-direction:column;align-items:center;text-align:center;width:88px;padding:4px;border-radius:10px;cursor:pointer;font-size:12px;border:1px solid transparent;vertical-align:top;position:relative}
 .pick:hover{background:var(--green-l);border-color:#cfe5d3}.pick.sel{background:#fff1dc;border-color:#f3cf9c}.pick img{width:48px;height:48px;object-fit:contain}
+.pick.cf211{background:rgba(96,150,225,.16)}.pick.cf121{background:rgba(90,185,120,.16)}.pick.cf031{background:rgba(175,120,215,.16)}
+.cflg{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px}.cflg.cf211{background:rgba(96,150,225,.35)}.cflg.cf121{background:rgba(90,185,120,.35)}.cflg.cf031{background:rgba(175,120,215,.35)}
+.slot .cft{position:absolute;top:5px;left:8px;text-align:left;font-size:11px;line-height:1.25;color:var(--muted);font-weight:700}
 .pick .rs{position:absolute;top:2px;left:2px;background:var(--accent);color:#fff;border-radius:8px;font-size:10px;font-weight:800;padding:0 5px}
 .score{display:inline-block;min-width:40px;text-align:center;font-weight:800;color:#fff;background:var(--accent);border-radius:8px;padding:1px 6px;font-size:13px}.score.full{background:var(--red)}
 .mres{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
@@ -583,6 +586,7 @@ function vMatch(q){
       <button class="btn tog ${MOPT.spv?'on':''}" id="bspv" title="在圖示下方顯示專長">🛠 顯示專長</button>
       <span class="small muted" id="rechint"></span></div>
     <div class="row small" id="tchips" style="margin-bottom:8px">${TN.slice(1).map((t,k)=>`<a href="javascript:void 0" data-t="${k+1}" style="text-decoration:none">${typeTag(k+1)}</a>`).join(' ')}</div>
+    <div class="small muted" id="cflegend" style="margin-bottom:6px;${MOPT.cf?'':'display:none'}">底色＝舒適度類型：<span class="cflg cf211"></span>211 玩具型<span class="cflg cf121"></span>121 裝飾型<span class="cflg cf031"></span>031 裝飾專一型</div>
     <div class="picker" id="pick"></div>
   </div><div id="mres"></div>`;
   const recScore = i => MSEL.reduce((s,k)=>{ const a=prefSet(P[k]), b=prefSet(P[i]); let c=0; b.forEach(x=>{if(x[0]!=='e'&&a.has(x))c++;}); if(MOPT.env) c+=envPts(P[k].env,P[i].env); if(MOPT.cf&&CFT(P[k].cf)&&CFT(P[k].cf)===CFT(P[i].cf)) c+=1; if(MOPT.flv&&((P[k].flx&&P[k].flx===P[i].flv)||(P[i].flx&&P[i].flx===P[k].flv))) c-=1; return s+c; },0);
@@ -594,12 +598,12 @@ function vMatch(q){
     $('#rechint').textContent = MOPT.rec && !recOn ? '（請先選擇 1 隻以上）' : '';
     let sc = {};
     if(recOn){ res.forEach(i=>sc[i]=recScore(i)); res = res.filter(i=>!MSEL.includes(i)).sort((a,b)=>sc[b]-sc[a]||a-b); res=[...new Set(MSEL.concat(res))]; }
-    $('#pick').innerHTML=res.map(i=>`<div class="pick ${MSEL.includes(i)?'sel':''}" data-i="${i}">${recOn&&!MSEL.includes(i)&&sc[i]?`<span class="rs" ${sc[i]<0?'style="background:var(--red)"':''} title="與已選寶可夢的喜好分數（喜歡的東西、口味重疊各 +1${MOPT.flv?'；喜歡與討厭的口味衝突 −1':''}${MOPT.env?'；理想環境相同 +2、衝突 −2':''}${MOPT.cf?'；舒適度類型相同 +1':''}）">${sc[i]}</span>`:''}${pImg(P[i],48,'')}<span class="small muted">${pNo(P[i])}</span><span>${pNm(P[i])}</span>${MOPT.spv?`<span class="psp">${P[i].sp.map(x=>`<span class="${x===sp?'hit':''}">${spIco(x)}${esc(x)}</span>`).join('')}</span>`:''}</div>`).join('')||'<p class="muted">找不到符合的寶可夢</p>';
+    $('#pick').innerHTML=res.map(i=>`<div class="pick ${MSEL.includes(i)?'sel':(MOPT.cf&&CFT(P[i].cf)?'cf'+CFT(P[i].cf):'')}" data-i="${i}">${recOn&&!MSEL.includes(i)&&sc[i]?`<span class="rs" ${sc[i]<0?'style="background:var(--red)"':''} title="與已選寶可夢的喜好分數（喜歡的東西、口味重疊各 +1${MOPT.flv?'；喜歡與討厭的口味衝突 −1':''}${MOPT.env?'；理想環境相同 +2、衝突 −2':''}${MOPT.cf?'；舒適度類型相同 +1':''}）">${sc[i]}</span>`:''}${pImg(P[i],48,'')}<span class="small muted">${pNo(P[i])}</span><span>${pNm(P[i])}</span>${MOPT.spv?`<span class="psp">${P[i].sp.map(x=>`<span class="${x===sp?'hit':''}">${spIco(x)}${esc(x)}</span>`).join('')}</span>`:''}</div>`).join('')||'<p class="muted">找不到符合的寶可夢</p>';
     eqPick();
     return res.filter(i=>!MSEL.includes(i));};
   const toggle=i=>{ MOPT.min=null; if(MSEL.includes(i)) MSEL=MSEL.filter(x=>x!==i); else if(MSEL.length<4) MSEL.push(i); else { alert('最多選 4 隻'); return; } setQ({p:MSEL.join(','), rec:MOPT.rec?1:'', spv:MOPT.spv?1:''}); renderSlots(); renderPick(); renderMatch(); };
   const renderSlots=()=>{ $('#slots').innerHTML=[0,1,2,3].map(k=>{const i=MSEL[k]; if(i==null) return `<div class="slot"><span class="muted">第 ${k+1} 隻</span><span class="small muted">從下方選擇</span></div>`;
-    const p=P[i]; return `<div class="slot full"><button class="x" data-i="${i}" title="移除">×</button>${pImg(p,64,'')}<a href="#/pokemon/${i}"><b>${pNm(p)}</b></a>${MOPT.spv?`<div class="chips spmini">${p.sp.map(spChip).join('')}</div>`:''}<div class="chips">${p.fv.map(f=>`<span class="chip gray">${esc(FAV[f])}</span>`).join('')}${envChip(p.env)}${flvChip(p.flv)}${p.flx?`<span class="chip no">討厭：${esc(p.flx)}</span>`:''}${(p.dis||[]).map(f=>`<span class="chip no">討厭：${esc(FAV[f])}</span>`).join('')}</div></div>`}).join(''); };
+    const p=P[i]; return `<div class="slot full"><button class="x" data-i="${i}" title="移除">×</button>${MOPT.cf&&p.cf&&(CFT(p.cf)||p.cf[0])?`<div class="cft">${CFT(p.cf)?CFT(p.cf)+' 型':''}${p.cf[0]?`<br>休憩 ${p.cf[0]} 格`:''}</div>`:''}${pImg(p,64,'')}<a href="#/pokemon/${i}"><b>${pNm(p)}</b></a>${MOPT.spv?`<div class="chips spmini">${p.sp.map(spChip).join('')}</div>`:''}<div class="chips">${p.fv.map(f=>`<span class="chip gray">${esc(FAV[f])}</span>`).join('')}${envChip(p.env)}${flvChip(p.flv)}${p.flx?`<span class="chip no">討厭：${esc(p.flx)}</span>`:''}${(p.dis||[]).map(f=>`<span class="chip no">討厭：${esc(FAV[f])}</span>`).join('')}</div></div>`}).join(''); };
   $('#slots').addEventListener('click',e=>{const b=e.target.closest('.x'); if(b) toggle(+b.dataset.i);});
   $('#pick').addEventListener('click',e=>{const d=e.target.closest('.pick'); if(d) toggle(+d.dataset.i);});
   ['ms','mt','menv','mfv','mflv','msec','msp'].forEach(id=>$('#'+id).addEventListener('input',renderPick));
@@ -608,7 +612,7 @@ function vMatch(q){
   $('#tchips').addEventListener('click',e=>{const a=e.target.closest('[data-t]'); if(!a) return; $('#mt').value = $('#mt').value===a.dataset.t ? '' : a.dataset.t; renderPick();});
   $('#mclr').addEventListener('click',()=>{MSEL=[]; setQ({p:''}); renderSlots(); renderPick(); renderMatch();});
   $('#oenv').addEventListener('input',e=>{MOPT.env=e.target.checked; renderPick(); renderMatch();});
-  $('#ocf').addEventListener('input',e=>{MOPT.cf=e.target.checked; renderPick(); renderMatch();});
+  $('#ocf').addEventListener('input',e=>{MOPT.cf=e.target.checked; $('#cflegend').style.display=MOPT.cf?'':'none'; renderSlots(); renderPick(); renderMatch();});
   $('#oflv').addEventListener('input',e=>{MOPT.flv=e.target.checked; renderPick(); renderMatch();});
   $('#osw').addEventListener('input',e=>{MOPT.sw=e.target.checked; renderPick();});
   $('#brec').addEventListener('click',e=>{MOPT.rec=!MOPT.rec; e.currentTarget.classList.toggle('on',MOPT.rec); setQ({p:MSEL.join(','), rec:MOPT.rec?1:'', spv:MOPT.spv?1:''}); renderPick();});
