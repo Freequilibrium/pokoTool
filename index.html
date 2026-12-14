@@ -253,17 +253,18 @@ function overlapList(i, opt){
     .filter(o=>o.j!==i && o.n>0)
     .sort((a,b)=>b.n-a.n || (P[b.j].env===p.env)-(P[a.j].env===p.env) || (P[b.j].flv===p.flv)-(P[a.j].flv===p.flv) || a.j-b.j);
 }
+const ENVOPP={'明亮':'昏暗','昏暗':'明亮','溫暖':'涼爽','涼爽':'溫暖','潮濕':'乾燥','乾燥':'潮濕'};
 function pFurn(p){
   const fs=new Set(p.fv), ds=new Set(p.dis||[]); const by={'玩具':[],'裝飾':[],'休憩':[]};
-  I.forEach((it,i)=>{ if(!it.fc||!by[it.fc]) return; const m=it.fv.filter(f=>fs.has(f)); if(!m.length) return; if(!cfUse(p,it)[0]) return; by[it.fc].push([i,m,it.fv.filter(f=>ds.has(f))]); });
+  I.forEach((it,i)=>{ if(!it.fc||!by[it.fc]) return; const m=it.fv.filter(f=>fs.has(f)); if(!m.length) return; if(!cfUse(p,it)[0]) return; const ev=it.env||[]; by[it.fc].push([i,m,it.fv.filter(f=>ds.has(f)),p.env&&ev.includes(ENVOPP[p.env])?[ENVOPP[p.env]]:[],!!(p.env&&ev.includes(p.env))]); });
   const tot=by['玩具'].length+by['裝飾'].length+by['休憩'].length;
   const cap=k=>p.cf&&p.cf[1]!=null?(k==='玩具'?p.cf[1]:k==='裝飾'?p.cf[2]:p.cf[3]):null;
-  const sec=k=>{ const c=cap(k); const L=by[k].sort((a,b)=>(a[2].length>0)-(b[2].length>0)||b[1].length-a[1].length||a[0]-b[0]);
+  const sec=k=>{ const c=cap(k); const L=by[k].sort((a,b)=>((a[2].length>0||a[3].length>0)-(b[2].length>0||b[3].length>0))||b[1].length-a[1].length||(b[4]-a[4])||a[0]-b[0]);
     const head=`${k}（${L.length} 件${c!=null?`，上限 ${c}`:''}）`;
     if(c===0) return `<details><summary>${head}</summary><p class="muted small">這隻寶可夢是 ${CFT(p.cf)} 型，玩具不會提升舒適度。</p></details>`;
-    return `<details ${k!=='休憩'||L.length<=40?'open':''}><summary>${head}</summary>${L.length?`<div class="grid g-it">${L.map(([i,m,d])=>iCard(i,`<div class="chips">${m.map(f=>`<span class="chip hit">${esc(FAV[f])}</span>`).join('')}${d.map(f=>`<span class="chip no">討厭：${esc(FAV[f])}</span>`).join('')}</div>`)).join('')}</div>`:'<p class="muted small">沒有符合的家具。</p>'}</details>`; };
+    return `<details ${k!=='休憩'||L.length<=40?'open':''}><summary>${head}</summary>${L.length?`<div class="grid g-it">${L.map(([i,m,d,ec,em])=>iCard(i,`<div class="chips">${m.map(f=>`<span class="chip hit">${esc(FAV[f])}</span>`).join('')}${em?`<span class="chip hit">符合理想環境：${esc(p.env)}</span>`:''}${d.map(f=>`<span class="chip no">討厭：${esc(FAV[f])}</span>`).join('')}${ec.map(e=>`<span class="chip no">環境相反：${esc(e)}</span>`).join('')}</div>`)).join('')}</div>`:'<p class="muted small">沒有符合的家具。</p>'}</details>`; };
   if(!p.fv.length) return '';
-  return `<h2>喜歡且可以使用的家具（${tot} 件）</h2><p class="muted small">帶有牠喜歡的東西、且牠能使用的玩具／裝飾／休憩家具（已排除休憩大小不足、棲木、露臉立牌等無法使用的家具）。依相符屬性數排序；綠色為相符的類別，紅色為牠討厭的類別（排在最後）。<a href="#/fav">計分規則 →</a></p>${['玩具','裝飾','休憩'].map(sec).join('')}`;
+  return `<h2>喜歡且可以使用的家具（${tot} 件）</h2><p class="muted small">帶有牠喜歡的東西、且牠能使用的玩具／裝飾／休憩家具（已排除休憩大小不足、棲木、露臉立牌等無法使用的家具）。依相符屬性數排序（相符數相同時，能營造牠理想環境的優先）；橘色為相符的類別，紅色為牠討厭的類別，或會營造與牠理想環境相反的環境（例如喜歡昏暗卻會增加明亮），這兩種都排在最後。<a href="#/fav">計分規則 →</a></p>${['玩具','裝飾','休憩'].map(sec).join('')}`;
 }
 function vPokemon(i){
   i=+i; const p = P[i]; if(!p) return vNotFound();
